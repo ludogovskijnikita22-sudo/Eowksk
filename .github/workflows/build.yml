@@ -1,0 +1,25 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - shell: pwsh
+        run: |
+          $root = "."
+          if (Test-Path *.zip) {
+            Get-ChildItem *.zip | ForEach-Object { Expand-Archive $_.FullName -DestinationPath src -Force }
+            $root = "src"
+          }
+          $proj = Get-ChildItem $root -Recurse -Filter UnionChecker.csproj | Select-Object -First 1
+          if (-not $proj) { throw "UnionChecker.csproj not found" }
+          dotnet build $proj.FullName -c Release -o out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UnionChecker
+          path: out/UnionChecker.exe
+          if-no-files-found: error
